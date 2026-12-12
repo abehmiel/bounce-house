@@ -154,15 +154,10 @@ class TestTuningRules:
         rule = [r for r in profile.rules["tuning"] if r["metric"] == "pitch_drift_range_cents"][0]
         assert rule["evaluate"](25.0) == "fail"
 
-    def test_chroma_sharpness_pass(self):
-        profile = get_profile("master")
-        rule = [r for r in profile.rules["tuning"] if r["metric"] == "chroma_sharpness"][0]
-        assert rule["evaluate"](0.75) == "pass"
-
-    def test_chroma_sharpness_fail(self):
-        profile = get_profile("master")
-        rule = [r for r in profile.rules["tuning"] if r["metric"] == "chroma_sharpness"][0]
-        assert rule["evaluate"](0.2) == "fail"
+    def test_chroma_sharpness_is_informational(self):
+        for stage in ("master", "mix"):
+            profile = get_profile(stage)
+            assert "chroma_sharpness" not in {rule["metric"] for rule in profile.rules["tuning"]}
 
     def test_both_profiles_have_detuned_mix_pattern(self):
         for stage in ("master", "mix"):

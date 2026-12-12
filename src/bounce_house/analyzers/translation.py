@@ -48,7 +48,7 @@ class TranslationAnalyzer(AnalyzerBase):
             _, _, Zr = stft(R, sr, nperseg=4096)
             Zm = (Zl + Zr) / 2.0
             band_loss: dict[str, float] = {}
-            for band_name, lo, hi in FREQ_BANDS:
+            for band_name, lo, hi in [*FREQ_BANDS, ("bass_mono_loss_db", 20, 200)]:
                 mask = (f >= lo) & (f < hi)
                 if not np.any(mask):
                     band_loss[band_name] = 0.0
@@ -59,6 +59,7 @@ class TranslationAnalyzer(AnalyzerBase):
                 mono_band = float(np.mean(np.abs(Zm[mask, :]) ** 2))
                 band_db = 10.0 * np.log10((mono_band + 1e-12) / (stereo_band + 1e-12))
                 band_loss[band_name] = round(max(band_db, -100.0), 1)
+            metrics["bass_mono_loss_db"] = band_loss.pop("bass_mono_loss_db")
             metrics["band_mono_loss"] = band_loss
             worst = min(band_loss, key=lambda name: band_loss[name])
             metrics["worst_band"] = worst
@@ -67,6 +68,7 @@ class TranslationAnalyzer(AnalyzerBase):
             y = mono
         else:
             metrics["mono_loss_db"] = 0.0
+            metrics["bass_mono_loss_db"] = 0.0
             y = audio.samples[:, 0]
 
         # Low-end reliance: fraction of total energy small speakers cannot reproduce

@@ -859,18 +859,13 @@ _CHROMA_SHARPNESS = MetricDoc(
     key="chroma_sharpness",
     name="Chroma Sharpness",
     module="tuning",
-    summary="How well-defined the pitch content is (0-1 scale).",
+    summary="How strongly frames concentrate around one pitch class (0-1 scale).",
     explanation=(
-        "Measures whether pitch energy concentrates cleanly in individual "
-        "chroma bins or spreads diffusely across them. Well-tuned recordings "
-        "produce sharp chroma peaks; detuned or poorly intonated recordings "
-        "produce broad, smeared distributions."
+        "Measures how concentrated each frame's chroma is. Chords, layered parts, "
+        "and noise can spread energy among several pitch classes."
     ),
-    good_range="Above 0.6",
-    genre_notes=(
-        "Noise-heavy genres (industrial, lo-fi) will naturally score lower. "
-        "Highly pitched content (piano, strings) scores higher."
-    ),
+    good_range="Depends on the arrangement",
+    genre_notes=("A single sustained note can score higher than tuned polyphonic material."),
     technical=(
         "Computed from librosa.feature.chroma_cqt() with forced A440 alignment "
         "(tuning=0). Per-frame peak-to-mean ratio of the 12-bin chroma vector, "

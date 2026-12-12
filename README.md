@@ -6,7 +6,7 @@
 
 A CLI audio analysis tool that tells you what's wrong with your mix — and what to do about it.
 
-Bounce House runs 39 metrics across loudness, spectral balance, stereo imaging, mono/small-speaker translation, tuning, quality control, and perceptual quality — 7 modules in all. Every metric gets a pass/warn/fail assessment with plain-English advice. Nine diagnostic patterns catch common mixing problems (muddy low end, crushed dynamics, mono-incompatible stereo) by combining evidence across modules. Compare against a reference track, batch-analyze an album, or pipe `--json` into your CI pipeline.
+Bounce House runs 40 metrics across loudness, spectral balance, stereo imaging, mono/small-speaker translation, tuning, quality control, and perceptual quality — 7 modules in all. Targeted metrics get pass/warn/fail assessments with plain-English advice. Nine diagnostic patterns catch common mixing problems (muddy low end, crushed dynamics, mono-incompatible stereo) by combining evidence across modules. Compare against a reference track, batch-analyze an album, or pipe `--json` into your CI pipeline.
 
 I made this while working on a new DIY aggressive guitar-and-synth music project, listening to my first round of mixes on a car stereo and being utterly dismayed with bounces gone wrong. There was so much to fix. I wondered if I should create a tool to save some time and be more goal-directed in my mixing and mastering process (you obviously still have to listen to your mixes). I bit the bullet and made the bulk of bounce-house across just a few days while in Albany, NY visiting family. The more you know 🌈 
 
@@ -309,7 +309,7 @@ Real output from `bounce-house analyze mix.wav` (`NO_COLOR=1` to keep this block
   Pitch Drift (std)      +4.5 cents  PASS
   Pitch Drift (range)    +9.0 cents  WARN
   Pitch Trend            +96.4 cents
-  Chroma Sharpness       0.3050  WARN
+  Chroma Sharpness       0.3050
 
 ── Quality Control ────────────────────────────────────────
   Clip Events            0  PASS
@@ -324,7 +324,6 @@ Real output from `bounce-house analyze mix.wav` (`NO_COLOR=1` to keep this block
   FAIL  Low-end reliance is 0.71 — far outside the 0.0-0.35 target
   WARN  True peak is -0.5 dBTP — close to clipping, consider lowering limiter ceiling to -1.0 dBTP
   WARN  Pitch stability: 9.0 cents range — moderate drift, consider pitch correction
-  WARN  Chroma definition: 0.30 — somewhat diffuse pitch content
 
 ── Mix Diagnostics ────────────────────────────────────────
   WARN  Flat / Lifeless Mix — Mix lacks spatial depth and dynamic variation
@@ -333,13 +332,13 @@ Real output from `bounce-house analyze mix.wav` (`NO_COLOR=1` to keep this block
         Spotify normalizes to -14 LUFS, Apple Music to -16 LUFS. Your track will be turned down, and the aggressive limiting will be audible. Consider mastering to -9 to -12 LUFS with a -1.0 dBTP ceiling. The quieter version will actually sound better after platform normalization because it retains more dynamics.
 
 ════════════════════════════════════════════════════════════
-  3 warning(s), 4 failure(s)
+  2 warning(s), 4 failure(s)
 ════════════════════════════════════════════════════════════
 ```
 
 ## Metrics
 
-Bounce House measures 39 metrics across 7 analysis modules. Run `bounce-house explain` for full documentation including genre-specific context and measurement standards.
+Bounce House measures 40 metrics across 7 analysis modules. Run `bounce-house explain` for full documentation including genre-specific context and measurement standards.
 
 Metrics marked ✓ get a pass/warn/fail assessment; unmarked metrics are reported for information and reference comparison.
 
@@ -416,7 +415,7 @@ Timbral Brightness/Warmth require the optional `perceptual` extra (`uv sync --ex
 | Concert Pitch (A) | Estimated frequency of concert A | 435 to 445 Hz | — |
 | Pitch Drift Range | Total pitch excursion over time | Under 8 cents | ✓ |
 | Pitch Drift (std) | Standard deviation of tuning across time windows | Under 5 cents | ✓ |
-| Chroma Sharpness | How well-defined pitch content is (0-1) | Above 0.6 | ✓ |
+| Chroma Sharpness | Concentration around one pitch class (0-1) | Depends on the arrangement | Informational |
 
 ### Quality Control
 

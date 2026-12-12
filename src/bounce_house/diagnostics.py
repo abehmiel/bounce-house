@@ -2,7 +2,7 @@
 
 Detects common mixing problems by combining metrics from multiple analyzers.
 Each diagnostic pattern defines conditions as (metric_path, operator, threshold)
-tuples with a min_match threshold for soft-AND logic.
+tuples with a min_match threshold and an optional required_any group.
 """
 
 from __future__ import annotations
@@ -70,12 +70,12 @@ def resolve_metric(results: list[AnalysisResult], path: str) -> float | None:
     return None
 
 
-def _check_conditions(
+def _matched_conditions(
     results: list[AnalysisResult],
     conditions: list[tuple[str, str, float]],
-) -> int:
-    """Count how many conditions match against the analysis results."""
-    matched = 0
+) -> list[str]:
+    """Return the metric paths for the conditions that match."""
+    matched = []
     for path, op_str, threshold in conditions:
         value = resolve_metric(results, path)
         if value is None:
@@ -84,7 +84,7 @@ def _check_conditions(
         if comparator is None:
             continue
         if comparator(value, threshold):
-            matched += 1
+            matched.append(path)
     return matched
 
 
@@ -95,7 +95,8 @@ def evaluate_diagnostics(
     """Evaluate all diagnostic patterns against analysis results.
 
     Returns a list of Diagnosis objects for every pattern whose matched
-    condition count meets or exceeds its min_match threshold.
+    condition count meets its min_match threshold and whose required_any group,
+    if provided, has at least one match.
     """
     if profile is None:
         profile = get_profile("master")
@@ -104,8 +105,11 @@ def evaluate_diagnostics(
 
     for pattern in profile.patterns:
         conditions = pattern["conditions"]
-        matched = _check_conditions(results, conditions)
-        if matched >= pattern["min_match"]:
+        matched = _matched_conditions(results, conditions)
+        required_any = pattern.get("required_any")
+        if required_any and not any(path in matched for path in required_any):
+            continue
+        if len(matched) >= pattern["min_match"]:
             diagnoses.append(
                 Diagnosis(
                     pattern=pattern["pattern"],
@@ -113,7 +117,7 @@ def evaluate_diagnostics(
                     severity=pattern["severity"],
                     diagnosis=pattern["diagnosis"],
                     advice=pattern["advice"],
-                    matched_conditions=matched,
+                    matched_conditions=len(matched),
                     total_conditions=len(conditions),
                 )
             )
