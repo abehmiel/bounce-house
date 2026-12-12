@@ -277,14 +277,33 @@ class TestEdgeCases:
         assert "flat_lifeless" in patterns
 
     def test_wide_bass_detected(self):
-        results = self._make_results(
-            **{
-                "stereo.frequency_width.sub_bass": 0.4,
-            }
-        )
+        results = self._make_results()
+        results.append(AnalysisResult(module="translation", metrics={"bass_mono_loss_db": -3.0}))
         diagnoses = evaluate_diagnostics(results)
         patterns = [d.pattern for d in diagnoses]
         assert "wide_bass" in patterns
+
+    def test_meereslied_metrics_do_not_trigger_tonal_or_wide_bass_diagnostics(self):
+        results = self._make_results(
+            **{
+                "spectrum.centroid_hz": 3220.2,
+                "perceptual.warmth": 0.077,
+                "perceptual.brightness": 0.0261,
+                "spectrum.band_ratios.bass_minus_mid": 10.7,
+                "spectrum.band_ratios.low_mid_minus_mid": 0.8,
+                "spectrum.band_ratios.upper_mid_minus_mid": -9.5,
+                "stereo.frequency_width.sub_bass": 0.9199,
+                "stereo.frequency_width.low_mid": 0.6545,
+            }
+        )
+        results.append(
+            AnalysisResult(
+                module="translation", metrics={"bass_mono_loss_db": -0.3, "low_end_reliance": 0.422}
+            )
+        )
+
+        patterns = {diagnosis.pattern for diagnosis in evaluate_diagnostics(results)}
+        assert not patterns.intersection({"harsh_mix", "thin_mix", "wide_bass"})
 
     def test_exact_threshold_does_not_fire(self):
         """Conditions use strict < and >, so values at the boundary should not match."""
@@ -487,3 +506,14 @@ class TestDetunedFlat:
         ]
         names = [d.pattern for d in evaluate_diagnostics(results)]
         assert "detuned_mix" in names
+
+    def test_diffuse_chroma_does_not_supply_evidence_for_pitch_correction(self):
+        result = AnalysisResult(
+            module="tuning",
+            metrics={
+                "tuning_deviation_cents": 4.0,
+                "pitch_drift_range_cents": 16.0,
+                "chroma_sharpness": 0.105,
+            },
+        )
+        assert "detuned_mix" not in {d.pattern for d in evaluate_diagnostics([result])}

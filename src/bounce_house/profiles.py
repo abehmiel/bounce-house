@@ -112,14 +112,6 @@ def _pitch_drift_status(value: float) -> str:
     return "fail"
 
 
-def _chroma_sharpness_status(value: float) -> str:
-    if value > 0.4:
-        return "pass"
-    if value > 0.2:
-        return "warn"
-    return "fail"
-
-
 def _qc_clip_status(value: float) -> str:
     if value == 0:
         return "pass"
@@ -366,17 +358,6 @@ _MASTER_RULES: dict[str, list[dict]] = {
                 ),
             },
         },
-        {
-            "metric": "chroma_sharpness",
-            "evaluate": _chroma_sharpness_status,
-            "messages": {
-                "pass": "Chroma definition: {value:.2f} — well-defined pitch content",
-                "warn": "Chroma definition: {value:.2f} — somewhat diffuse pitch content",
-                "fail": (
-                    "Chroma definition: {value:.2f} — very diffuse pitch content, check intonation"
-                ),
-            },
-        },
         _make_range_rule(
             "pitch_drift_std_cents", (0.0, 5.0), (0.0, 12.0), " cents", "Pitch drift (std)"
         ),
@@ -448,7 +429,11 @@ _MASTER_PATTERNS: list[dict] = [
         ],
         "min_match": 2,
         "severity": "warn",
-        "diagnosis": "Excessive high-mid energy causing harshness",
+        "required_any": [
+            "perceptual.brightness",
+            "spectrum.band_ratios.upper_mid_minus_mid",
+        ],
+        "diagnosis": "Elevated upper-frequency energy may sound harsh",
         "advice": (
             "Check for resonant peaks in the 2-5 kHz range on vocals and guitars. "
             "Apply narrow-Q cuts of -2 to -4 dB at problem frequencies. Consider "
@@ -467,7 +452,8 @@ _MASTER_PATTERNS: list[dict] = [
         ],
         "min_match": 2,
         "severity": "warn",
-        "diagnosis": "Insufficient low-frequency energy; mix sounds thin",
+        "required_any": ["spectrum.band_ratios.bass_minus_mid"],
+        "diagnosis": "Reduced 60-250 Hz energy relative to the midrange may sound thin",
         "advice": (
             "Check if high-pass filters are set too high. Typical HPF for vocals "
             "is 80-120 Hz, not 200+ Hz. Verify your monitoring: untreated rooms "
@@ -533,16 +519,14 @@ _MASTER_PATTERNS: list[dict] = [
         "pattern": "wide_bass",
         "name": "Wide Bass",
         "conditions": [
-            ("stereo.frequency_width.sub_bass", "<", 0.6),
-            ("stereo.frequency_width.low_mid", "<", 0.7),
+            ("translation.bass_mono_loss_db", "<=", -2.0),
         ],
         "min_match": 1,
         "severity": "warn",
-        "diagnosis": "Stereo bass causing energy loss and muddiness",
+        "diagnosis": "Bass in the 20-200 Hz band loses energy in mono",
         "advice": (
-            "Apply a mid/side EQ to mono everything below 150-200 Hz. Check that "
-            "kick and bass are panned center. Stereo bass sounds wide on headphones "
-            "but loses power on mono playback systems (phones, clubs, PA centers)."
+            "Compare the bass in stereo and mono. Check panning and stereo widening "
+            "in the 20-200 Hz band and narrow the affected frequencies if needed."
         ),
     },
     {
@@ -551,7 +535,6 @@ _MASTER_PATTERNS: list[dict] = [
         "conditions": [
             ("tuning.tuning_deviation_cents", "abs>", 15),
             ("tuning.pitch_drift_range_cents", ">", 15),
-            ("tuning.chroma_sharpness", "<", 0.25),
         ],
         "min_match": 2,
         "severity": "warn",

@@ -39,9 +39,20 @@ class TestMonoLoss:
         result = TranslationAnalyzer().analyze(load_audio(path))
         assert result.metrics["mono_loss_db"] == pytest.approx(-3.0, abs=0.3)
 
+    def test_bass_loss_measures_the_band_used_by_the_diagnostic(self, tmp_path):
+        sr = 44100
+        time = np.arange(sr) / sr
+        bass = 0.3 * np.sin(2 * np.pi * 150 * time)
+        low_mid = 0.5 * np.sin(2 * np.pi * 440 * time)
+        path = _write(tmp_path, "bass_loss.wav", np.column_stack([bass + low_mid, low_mid]))
+        result = TranslationAnalyzer().analyze(load_audio(path))
+        assert result.metrics["bass_mono_loss_db"] == pytest.approx(-3.0, abs=0.1)
+        assert result.metrics["mono_loss_db"] > -1.0
+
     def test_mono_file_translates_perfectly(self, tmp_mono_wav):
         result = TranslationAnalyzer().analyze(load_audio(tmp_mono_wav))
         assert result.metrics["mono_loss_db"] == 0.0
+        assert result.metrics["bass_mono_loss_db"] == 0.0
 
 
 class TestLowEndReliance:

@@ -82,6 +82,7 @@ _METRIC_NAMES = {
     "leading_silence_sec": "Leading Silence",
     "trailing_silence_sec": "Trailing Silence",
     "mono_loss_db": "Mono Loss",
+    "bass_mono_loss_db": "Bass Mono Loss (20-200 Hz)",
     "worst_band": "Worst Band (mono)",
     "worst_band_loss_db": "Worst Band Loss",
     "low_end_reliance": "Low-End Reliance",
